@@ -1,11 +1,15 @@
 <script setup lang="ts">
+import type { Book } from '@/types/Content'
+
 /**
  * The home page's opening: the hand-lettered title, the two CTAs, the counts,
- * and luxctl running beside them. The counts are passed in — they come from
- * the same listings the bands below render, so they cannot disagree.
+ * and the book reader beside them. The counts and the books are passed in —
+ * they come from the same listings the bands below render, so they cannot
+ * disagree.
  */
 defineProps<{
   stats: { value: number, label: string }[]
+  books: Book[]
 }>()
 
 const { getPro } = useGetPro()
@@ -33,28 +37,25 @@ const { getPro } = useGetPro()
     </section>
 
     <div class="figure">
-      <MarketingLuxTerminal />
+      <MarketingBookReader :books="books" />
     </div>
   </div>
 </template>
 
 <style scoped>
 .hero {
-  max-width: 1400px;
+  max-width: 1220px;
   margin: 0 auto;
-  padding: 72px var(--space-8) 0;
+  padding: 72px var(--space-6) 96px;
   display: flex;
   flex-wrap: wrap;
-  column-gap: 72px;
-  row-gap: 56px;
+  gap: 56px;
   align-items: center;
-  justify-content: flex-end;
 }
 
 .text {
-  flex: 0 1 460px;
+  flex: 1 1 420px;
   min-width: 0;
-  margin-left: auto;
 }
 
 .title {
@@ -98,17 +99,12 @@ const { getPro } = useGetPro()
 }
 
 .figure {
-  flex: 0 1 740px;
+  flex: 1.35 1 540px;
   min-width: 0;
 }
 
-@media (max-width: 1250px) {
-  .hero { justify-content: flex-start; }
-  .text { margin-left: 0; flex-basis: 100%; }
-}
-
 @media (max-width: 600px) {
-  .hero { padding: 48px var(--space-6) 0; }
+  .hero { padding: 48px var(--space-4) 64px; }
   .title { font-size: 44px; line-height: 50px; }
 }
 </style>

@@ -334,3 +334,6 @@ textarea.lh-input {
 
 .layout-enter-active { transition: opacity var(--duration) var(--ease-out); }
 .layout-enter-from { opacity: 0; }
+
+/* the home page: white, so the hero's glow meets the navbar without a seam */
+html.page-white { --surface-page: #fff; }

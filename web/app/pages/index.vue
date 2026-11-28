@@ -20,6 +20,10 @@ useJsonLd('faq', {
   })),
 })
 
+// The home page is white top to bottom, under the navbar too: the hero's glow
+// is drawn over #fff, and the site's off-white page colour beside it shows as
+// a band. Other pages keep theirs.
+useHead({ htmlAttrs: { class: 'page-white' } })
 
 // The same listing the books and projects pages render, so the home bands
 // cannot drift from them — which they did, silently, for as long as each read
@@ -66,17 +70,19 @@ const showPaperkites = true
 
 <template>
   <div class="home">
-    <MarketingHero :stats="stats" />
+    <div class="glow">
+      <MarketingHero :stats="stats" :books="books" />
 
-    <section id="shelf" class="lh-text lh-gap">
-      <div class="lh-head">
-        <h2 class="lh-h2">Books</h2>
-        <p class="lh-sub">Carefully crafted books to help you level up your skills</p>
+      <section id="shelf" class="lh-text books">
+        <div class="lh-head">
+          <h2 class="lh-h2">Books</h2>
+          <p class="lh-sub">Carefully crafted books to help you level up your skills</p>
+        </div>
+      </section>
+
+      <div class="lh-shelf shelf">
+        <BookGrid :books="books" fade />
       </div>
-    </section>
-
-    <div class="lh-shelf shelf">
-      <BookGrid :books="books" fade />
     </div>
 
     <MarketingBuildAndDrill :projects="projects" fade />
@@ -104,5 +110,25 @@ const showPaperkites = true
 </template>
 
 <style scoped>
+/* One glow behind the hero and the shelf, starting below the navbar: strongest
+   around the reader, then winding down the page — faint mid-hero, left behind
+   the Books heading, right beside the cards, bottom left. On this wrapper
+   rather than the whole page, because the layers are placed in percentages of
+   the element's height, and the full home page is several times taller than
+   the stretch they were drawn for. The home page's colour is white to match
+   (`page-white`, set above), so the navbar and the sections below meet the
+   glow without a seam. */
+.glow {
+  background:
+    radial-gradient(ellipse 52% 24% at 68% 21%, rgba(196, 223, 210, 1) 0%, rgba(204, 227, 216, 0.85) 45%, rgba(215, 229, 222, 0) 80%),
+    radial-gradient(ellipse 45% 16% at 40% 30%, rgba(215, 229, 222, 0.35), rgba(215, 229, 222, 0) 70%),
+    radial-gradient(ellipse 60% 22% at 6% 48%, rgba(215, 229, 222, 0.7), rgba(215, 229, 222, 0) 70%),
+    radial-gradient(ellipse 50% 18% at 92% 66%, rgba(215, 229, 222, 0.5), rgba(215, 229, 222, 0) 70%),
+    radial-gradient(ellipse 70% 20% at 35% 96%, rgba(215, 229, 222, 0.6), rgba(215, 229, 222, 0) 72%),
+    #fff;
+}
+
+.books { padding-top: 88px; }
+
 .shelf { margin-top: var(--space-12); }
 </style>
