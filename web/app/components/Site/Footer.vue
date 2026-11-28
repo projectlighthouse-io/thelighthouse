@@ -1,7 +1,12 @@
 <script setup lang="ts">
 /**
- * The footer every page closes on: the wordmark, the links, the lockup and
- * the build.
+ * The footer every page closes on: a black band with hairline rails at its
+ * edges. The lockup, one sentence and the one action on the left; the links
+ * in three columns on the right; the legal line under a hairline; and the
+ * dot-matrix wordmark, outlined, cut off by the bottom of the band.
+ *
+ * One layout at every width: the cells stack rather than a second footer
+ * taking over on phones.
  */
 interface FooterLink {
   to: string
@@ -9,61 +14,37 @@ interface FooterLink {
   external?: boolean
 }
 
-/** Every footer destination, once. The two layouts below only order them. */
-const LINKS = {
-  books: { to: '/books', label: 'books' },
-  projects: { to: '/projects', label: 'projects' },
-  dots: { to: '/connecting-the-dots', label: 'connecting the dots' },
-  terms: { to: '/terms', label: 'terms' },
-  privacy: { to: '/privacy', label: 'privacy' },
-  changelog: { to: '/changelog', label: 'changelog' },
-  support: { to: '/support', label: 'support' },
-  linkedin: { to: 'https://www.linkedin.com/company/projectlighthouse-io', label: 'linkedin', external: true },
-  substack: { to: 'https://projectlighthouse.substack.com/', label: 'substack', external: true },
-  github: { to: 'https://github.com/projectlighthouse-io/thelighthouse', label: 'github', external: true },
-  blog: { to: '/blog', label: 'blog' },
-  paperkites: { to: 'https://paperkites.app/', label: 'paperkites ↗', external: true },
-} satisfies Record<string, FooterLink>
-
-const links: FooterLink[] = [
-  LINKS.books, LINKS.projects, LINKS.dots, LINKS.terms, LINKS.privacy, LINKS.changelog,
-  LINKS.support, LINKS.linkedin, LINKS.substack, LINKS.github, LINKS.blog, LINKS.paperkites,
-]
-
-/** The phone footer's three columns, anchored left, centre and right. */
 const columns: { heading: string, links: FooterLink[] }[] = [
-  { heading: 'read', links: [LINKS.books, LINKS.projects, LINKS.blog, LINKS.dots] },
-  { heading: 'company', links: [LINKS.changelog, LINKS.support, LINKS.terms, LINKS.privacy] },
-  { heading: 'follow', links: [LINKS.linkedin, LINKS.substack, LINKS.github, LINKS.paperkites] },
+  {
+    heading: 'Read',
+    links: [
+      { to: '/books', label: 'books' },
+      { to: '/projects', label: 'projects' },
+      { to: '/blog', label: 'blog' },
+      { to: '/connecting-the-dots', label: 'connecting the dots' },
+    ],
+  },
+  {
+    heading: 'Company',
+    links: [
+      { to: '/changelog', label: 'changelog' },
+      { to: '/support', label: 'support' },
+      { to: '/terms', label: 'terms' },
+      { to: '/privacy', label: 'privacy' },
+    ],
+  },
+  {
+    heading: 'Follow',
+    links: [
+      { to: 'https://github.com/projectlighthouse-io/thelighthouse', label: 'github', external: true },
+      { to: 'https://www.linkedin.com/company/projectlighthouse-io', label: 'linkedin', external: true },
+      { to: 'https://projectlighthouse.substack.com/', label: 'substack', external: true },
+      { to: 'https://paperkites.app/', label: 'paperkites ↗', external: true },
+    ],
+  },
 ]
 
-/** 5×7 glyphs for the wordmark; a `█` is a lit cell. */
-const GLYPHS: Record<string, string[]> = {
-  P: ['████ ', '█   █', '█   █', '████ ', '█    ', '█    ', '█    '],
-  R: ['████ ', '█   █', '█   █', '████ ', '█ █  ', '█  █ ', '█   █'],
-  O: [' ███ ', '█   █', '█   █', '█   █', '█   █', '█   █', ' ███ '],
-  J: ['  ███', '   █ ', '   █ ', '   █ ', '   █ ', '█  █ ', ' ██  '],
-  E: ['█████', '█    ', '█    ', '████ ', '█    ', '█    ', '█████'],
-  C: [' ████', '█    ', '█    ', '█    ', '█    ', '█    ', ' ████'],
-  T: ['█████', '  █  ', '  █  ', '  █  ', '  █  ', '  █  ', '  █  '],
-  L: ['█    ', '█    ', '█    ', '█    ', '█    ', '█    ', '█████'],
-  I: ['█████', '  █  ', '  █  ', '  █  ', '  █  ', '  █  ', '█████'],
-  G: [' ████', '█    ', '█    ', '█  ██', '█   █', '█   █', ' ████'],
-  H: ['█   █', '█   █', '█   █', '█████', '█   █', '█   █', '█   █'],
-  U: ['█   █', '█   █', '█   █', '█   █', '█   █', '█   █', ' ███ '],
-  S: [' ████', '█    ', '█    ', ' ███ ', '    █', '    █', '████ '],
-}
-
-const WORD = 'PROJECTLIGHTHOUSE'
-
-/** Every lit cell as an x, y on a grid one unit per cell, a column between letters. */
-const cells = [...WORD].flatMap((ch, i) =>
-  (GLYPHS[ch] ?? []).flatMap((row, y) =>
-    [...row].flatMap((c, x) => (c === '█' ? [{ x: i * 6 + x, y }] : [])),
-  ),
-)
-
-const GRID_W = WORD.length * 6 - 1
+const { getPro } = useGetPro()
 
 const { version, commit } = useRuntimeConfig().public
 const build = [`v${version}`, commit].filter(Boolean).join(' · ')
@@ -71,282 +52,184 @@ const year = new Date().getFullYear()
 </script>
 
 <template>
-  <footer class="footer lh-wide">
-    <svg
-      class="mark"
-      :viewBox="`0 0 ${GRID_W + 0.4} 7.4`"
-      role="img"
-      aria-label="projectlighthouse"
-    >
-      <!-- The outline shadow, offset down and right, behind the lit cells. -->
-      <rect
-        v-for="c in cells"
-        :key="`s${c.x}-${c.y}`"
-        class="shadow"
-        :x="c.x + 0.32"
-        :y="c.y + 0.32"
-        width="0.88"
-        height="0.88"
-      />
-      <rect v-for="c in cells" :key="`c${c.x}-${c.y}`" class="cell" :x="c.x" :y="c.y" width="0.88" height="0.88" />
-    </svg>
+  <footer class="foot">
+    <div class="rails">
+      <div class="top">
+        <div class="brand">
+          <NuxtLink to="/" class="lockup" aria-label="Project Lighthouse home">
+            <UiLogo variant="mark-dark" :size="24" />
+            <span class="lockup-name">projectlighthouse</span>
+          </NuxtLink>
+          <p class="line">handcrafted shelf of books on systems, networks, runtimes and more.</p>
+          <UiButton variant="inverse" size="lg" cta="pro" flame @click="getPro">Get Pro</UiButton>
+        </div>
 
-    <div class="middle">
-      <nav class="links" aria-label="footer">
-        <template v-for="link in links" :key="link.to">
-          <a
-            v-if="link.external"
-            :href="link.to"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="lh-link"
-          >{{ link.label }}</a>
-          <NuxtLink v-else :to="link.to" class="lh-link">{{ link.label }}</NuxtLink>
-        </template>
-      </nav>
-
-      <!-- The one language there is. A label, not a control, until there is a
-           second one to switch to. -->
-      <span class="language" lang="en">English</span>
-    </div>
-
-    <div class="build">
-      <NuxtLink to="/" class="lockup" aria-label="Project Lighthouse home">
-        <UiLogo variant="tile" :size="24" />
-        <span class="wordmark">projectlighthouse</span>
-      </NuxtLink>
-      <span class="lh-mono lh-faint">{{ build }}</span>
-      <span class="copyright">© {{ year }} projectlighthouse. all rights reserved.</span>
-    </div>
-  </footer>
-
-  <!-- Below 720px this replaces the footer above: one compact block, no rules,
-       sized to sit above the floating tab bar. -->
-  <footer class="mfooter">
-    <div class="m-brand-row">
-      <NuxtLink to="/" class="m-brand">
-        <UiLogo variant="tile" :size="24" aria-hidden="true" />
-        <span class="wordmark">projectlighthouse</span>
-      </NuxtLink>
-      <span class="m-language" lang="en">English</span>
-    </div>
-
-    <nav class="m-columns" aria-label="Footer">
-      <div v-for="col in columns" :key="col.heading" class="m-col">
-        <span class="m-heading">{{ col.heading }}</span>
-        <template v-for="link in col.links" :key="link.to">
-          <a
-            v-if="link.external"
-            :href="link.to"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="m-link"
-          >{{ link.label }}</a>
-          <NuxtLink v-else :to="link.to" class="m-link">{{ link.label }}</NuxtLink>
-        </template>
+        <nav class="cols" aria-label="Footer">
+          <div v-for="col in columns" :key="col.heading" class="col">
+            <h2 class="heading">{{ col.heading }}</h2>
+            <template v-for="link in col.links" :key="link.to">
+              <a
+                v-if="link.external"
+                :href="link.to"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="link"
+              >{{ link.label }}</a>
+              <NuxtLink v-else :to="link.to" class="link">{{ link.label }}</NuxtLink>
+            </template>
+          </div>
+        </nav>
       </div>
-    </nav>
 
-    <div class="m-legal">
-      <span class="m-copyright">© {{ year }} projectlighthouse</span>
-      <span class="m-build">{{ build }}</span>
+      <div class="legal">
+        <span>© {{ year }} projectlighthouse</span>
+        <span>{{ build }}</span>
+      </div>
+
+      <!-- Outlined, faint, cut off by the band's bottom edge. -->
+      <div class="mark" aria-hidden="true">projectlighthouse</div>
     </div>
   </footer>
 </template>
 
 <style scoped>
-.footer {
-  display: grid;
-  justify-items: center;
-  gap: 56px;
+.foot {
+  --foot-text: #d9dad6;
+  --foot-muted: #8f928d;
+  --foot-line: rgba(255, 255, 255, 0.09);
+  --foot-inset: clamp(20px, 5vw, 72px);
+
   margin-top: 128px;
-  padding-bottom: var(--space-16);
-  text-align: center;
+  background: #000;
+  color: var(--foot-text);
+  overflow: hidden;
 }
 
-.mark {
-  display: block;
-  width: max(50%, 300px);
-  max-width: 100%;
-  height: auto;
-  opacity: 0.85;
+/* The rails: the band's content column, a hairline down each side. */
+.rails {
+  width: min(76vw, 1280px);
+  margin: 0 auto;
+  border-inline: 1px solid var(--foot-line);
+  overflow: hidden;
+  container-type: inline-size;
 }
 
-.cell { fill: var(--ink); }
-
-.shadow {
-  fill: none;
-  stroke: var(--ink-muted);
-  stroke-width: 0.06;
-}
-
-/* Rises in as it scrolls into view, where the browser can tie an animation
-   to scroll; elsewhere it is simply there. */
-@supports (animation-timeline: view()) {
-  .mark {
-    animation: rise linear both;
-    animation-timeline: view();
-    animation-range: entry 0% entry 80%;
-  }
-}
-
-@keyframes rise {
-  from { opacity: 0; transform: translateY(24px); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .mark { animation: none; }
-}
-
-.middle {
+.top {
   display: grid;
-  justify-items: center;
-  gap: var(--space-6);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: 48px;
+  padding: 72px var(--foot-inset) 48px;
 }
 
-.links {
+/* brand cell */
+
+.lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: #fff;
+  text-decoration: none;
+  border-radius: 4px;
+}
+
+.lockup:hover { color: #fff; }
+
+.lockup-name { font: var(--text-label-mono); }
+
+.line {
+  max-width: 36ch;
+  margin: 16px 0 24px;
+  font: var(--text-body-sm);
+  color: var(--foot-muted);
+}
+
+/* link columns */
+
+.cols {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px 20px;
+}
+
+.col { display: grid; align-content: start; }
+
+.heading {
+  margin: 0 0 10px;
+  font: 500 12px/16px var(--font-sans);
+  color: var(--foot-muted);
+}
+
+.link {
+  justify-self: start;
+  padding: 4px 0;
+  font: 400 13px/20px var(--font-mono);
+  color: var(--foot-text);
+  text-decoration: none;
+  border-radius: 4px;
+  transition: color 120ms var(--ease-out);
+}
+
+.link:hover { color: #fff; }
+.link:active { color: var(--foot-muted); }
+
+/* legal */
+
+.legal {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-3) var(--space-8);
-  font: var(--text-body-sm);
-}
-
-.language {
-  display: inline-flex;
-  align-items: center;
-  height: 40px;
-  padding: 0 18px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface-raised);
-  color: var(--ink);
-  font: 500 15px/1 var(--font-sans);
-}
-
-.build {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-2);
-}
-
-/* The header's lockup, at the same size: tile, 8px, the wordmark. */
-.lockup {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-bottom: var(--space-2);
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.lockup:hover { color: var(--ink); }
-
-.wordmark { font: var(--text-label-mono); color: var(--ink); }
-
-.copyright {
-  font: var(--text-body-sm);
-  color: var(--ink-secondary);
-}
-
-.mfooter { display: none; }
-
-@media (max-width: 720px) {
-  .footer { display: none; }
-
-  .mfooter {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-    margin-top: 72px;
-    padding: 24px 20px 0;
-  }
-}
-
-.m-brand-row {
-  display: flex;
-  align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 24px;
+  padding: 18px var(--foot-inset);
+  border-top: 1px solid var(--foot-line);
+  font: 400 12px/16px var(--font-mono);
+  color: var(--foot-muted);
 }
 
-.m-brand {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--ink);
-  text-decoration: none;
-}
+/* the wordmark, bleeding off the bottom */
 
-.m-language {
-  display: inline-flex;
-  align-items: center;
-  height: 28px;
-  padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-full);
-  background: var(--surface-raised);
-  font: var(--text-label-mono);
-  color: var(--ink);
-}
-
-.m-language:hover { background: var(--surface-sunken); }
-
-.m-columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  gap: 0 16px;
-}
-
-.m-col {
-  display: grid;
-  align-content: start;
-  min-width: 0;
-}
-
-.m-col:nth-child(1) { justify-self: start; }
-.m-col:nth-child(2) { justify-self: center; }
-.m-col:nth-child(3) { justify-self: end; justify-items: end; text-align: right; }
-
-.m-heading {
-  padding-bottom: 4px;
-  font: var(--text-label-mono);
-  color: var(--ink-muted);
-}
-
-.m-link {
-  display: flex;
-  align-items: center;
-  min-height: 32px;
-  font: var(--text-caption);
-  color: var(--ink-secondary);
-  text-decoration: none;
+/* Lowercase mono, outlined in a hairline, sized to fill the rails: the font
+   size is a share of the rails' width (`cqw`), so the 17 letters span it at
+   any width. Whole, descenders included, with room below them. */
+.mark {
+  margin: 24px 0 0;
+  padding-bottom: 0.12em;
+  font: 400 9.6cqw/1.1 var(--font-mono);
+  letter-spacing: -0.06em;
+  text-align: center;
   white-space: nowrap;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(255, 255, 255, 0.2);
+  user-select: none;
 }
 
-.m-link:hover { color: var(--ink); }
-
-.m-brand:focus-visible,
-.m-link:focus-visible {
-  outline: 2px solid var(--focus-ring);
+.lockup:focus-visible,
+.link:focus-visible {
+  outline: 2px solid #fff;
   outline-offset: 2px;
 }
 
-.m-legal {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 12px;
+@media (max-width: 900px) {
+  .rails { width: min(100% - 32px, 1280px); }
+  .top { grid-template-columns: minmax(0, 1fr); gap: 40px; }
 }
 
-.m-copyright {
-  font: var(--text-caption);
-  color: var(--ink-secondary);
+/* Phones: rails at the screen edge, and the band runs on under the floating
+   tab bar, so the room the layout keeps for it is black rather than a strip
+   of page colour below the footer. */
+@media (max-width: 720px) {
+  .foot {
+    margin-top: 72px;
+    margin-bottom: calc(-96px - env(safe-area-inset-bottom));
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+
+  .rails { width: 100%; border-inline: 0; }
+  .top { padding-top: 48px; padding-bottom: 32px; }
+  .cols { gap: 28px 12px; }
+  .link { padding: 8px 0; }
 }
 
-.m-build {
-  font: var(--text-label-mono);
-  color: var(--ink-faint);
+@media (prefers-reduced-motion: reduce) {
+  .link { transition: none; }
 }
 </style>
