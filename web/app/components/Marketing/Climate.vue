@@ -1,202 +1,286 @@
 <script setup lang="ts">
 /**
- * "Oh, one more thing": 1% of every purchase to carbon removal through Stripe
- * Climate. Ported from paperkites.app's "for the planet" panel, green and all —
- * the one section allowed off the house palette, so its greens are local to
- * this file rather than tokens anything else could reach for. The globe is
- * inline SVG with a fixed aspect ratio, so nothing shifts as the page loads;
- * its gradient and clip ids are per-instance, so two strips never share one.
+ * 1% of every purchase to carbon removal, through Stripe Climate.
+ *
+ * Laid out as ledger cells — a label strip, then the claim beside a receipt
+ * that shows where the 1% goes. The receipt carries no amounts, on purpose:
+ * prices vary by country (purchasing-power pricing), so any figure here would
+ * be wrong for someone, and a cents-sized share undersells the commitment.
+ * The globe is a still field of dots.
+ *
+ * Green is this section's marker and nothing else's: the label and the 1%
+ * line. Everything else is the house ink and greys.
  */
 const climateUrl = 'https://climate.stripe.com/O4dzrx'
 
-const id = useId()
-const seaId = `climate-sea-${id}`
-const clipId = `climate-clip-${id}`
+/**
+ * A sphere of dots, seen from slightly above: latitude rings every 12°,
+ * longitudes spaced so the dots stay even, and only the near half drawn.
+ * Nearer dots are darker. Computed once.
+ *
+ * About a quarter of them take a turn going green, each already partway
+ * through its cycle (a negative delay), so some are green from the first paint.
+ * The pick and the delays come from a seeded sequence, not Math.random, so
+ * the server and the browser draw the same dots and hydration agrees.
+ */
+let seed = 7
+function next(): number {
+  seed = (seed * 16807) % 2147483647
+  return seed / 2147483647
+}
+
+const TILT = (18 * Math.PI) / 180
+const dots = (() => {
+  const out: { x: number, y: number, o: number, leaf: boolean, delay: string }[] = []
+  for (let lat = -84; lat <= 84; lat += 12) {
+    const phi = (lat * Math.PI) / 180
+    const count = Math.max(1, Math.round(30 * Math.cos(phi)))
+    for (let i = 0; i < count; i++) {
+      const lambda = (i / count) * 2 * Math.PI
+      const x = Math.cos(phi) * Math.sin(lambda)
+      const y0 = Math.sin(phi)
+      const z0 = Math.cos(phi) * Math.cos(lambda)
+      const y = y0 * Math.cos(TILT) - z0 * Math.sin(TILT)
+      const z = y0 * Math.sin(TILT) + z0 * Math.cos(TILT)
+      if (z <= 0.02) continue
+      out.push({
+        x: 100 + x * 92,
+        y: 100 - y * 92,
+        o: Number((0.15 + z * 0.55).toFixed(2)),
+        leaf: next() < 0.3,
+        delay: `-${(next() * 9).toFixed(2)}s`,
+      })
+    }
+  }
+  return out
+})()
 </script>
 
 <template>
-  <section id="climate" class="climate" aria-label="For the planet">
-    <div class="frame">
-      <div class="copy">
-        <p class="eyebrow">For the planet</p>
-        <h2 class="title">Oh, one more thing.</h2>
-        <p class="lede">
-          Don’t forget about the planet. 1% of every purchase goes to carbon removal through
-          <a :href="climateUrl" target="_blank" rel="noopener">Stripe Climate</a>.
-        </p>
+  <section id="climate" class="climate lh-wide" aria-labelledby="climate-title">
+    <div class="ledger">
+      <p class="strip">For the planet</p>
 
-        <div class="actions">
-          <div class="stat">
-            <span class="pct">1%</span>
-            <span class="pct-label">of every purchase,<br>to carbon removal</span>
-          </div>
-          <a class="button" :href="climateUrl" target="_blank" rel="noopener">
-            Stripe Climate <span aria-hidden="true">↗</span>
+      <div class="cells">
+        <div class="cell claim">
+          <h2 id="climate-title" class="title">1% goes to carbon removal.</h2>
+          <p class="lede">
+            Every purchase, through Stripe Climate, the program Stripe runs to fund carbon removal.
+          </p>
+          <a class="link" :href="climateUrl" target="_blank" rel="noopener">
+            <span class="link-text">See our Stripe Climate page</span>
+            <span aria-hidden="true">↗</span>
           </a>
         </div>
-      </div>
 
-      <svg class="globe" viewBox="0 0 300 260" width="280" height="243" aria-hidden="true">
-        <defs>
-          <radialGradient :id="seaId" cx="0.42" cy="0.36" r="0.7">
-            <stop offset="0" stop-color="#f7faf3" />
-            <stop offset="0.65" stop-color="#dde9d4" />
-            <stop offset="1" stop-color="#c3d7b7" />
-          </radialGradient>
-          <clipPath :id="clipId"><circle cx="150" cy="118" r="92" /></clipPath>
-        </defs>
-        <ellipse cx="150" cy="242" rx="66" ry="7" fill="#d5e2cc" />
-        <path
-          d="M58 150 C40 168 60 192 110 194 M232 76 C262 82 268 104 236 132"
-          fill="none"
-          stroke="#8fae82"
-          stroke-width="1.5"
-          stroke-dasharray="2 5"
-          stroke-linecap="round"
-        />
-        <circle cx="150" cy="118" r="92" :fill="`url(#${seaId})`" />
-        <g :clip-path="`url(#${clipId})`" fill="#5e8a48">
-          <path d="M100 52c22-8 40 6 34 30-5 18-14 28-12 48 2 18-14 26-26 18-16-10-24-36-20-60 2-16 10-31 24-36z" />
-          <path d="M200 30c18 2 34 16 32 30-2 10-14 10-28 6-16-4-26-12-24-24 2-8 10-13 20-12z" />
-          <path d="M188 104c20-6 40 8 42 30 2 20-10 34-24 30-12-4-12-18-22-28-12-12-14-27 4-32z" />
-          <path d="M108 180c14-6 30 2 30 18 0 14-12 22-24 20-14-2-20-12-18-22 1-8 5-13 12-16z" />
-          <g fill="#8db477">
-            <ellipse cx="112" cy="64" rx="9" ry="6" transform="rotate(-30 112 64)" />
-            <ellipse cx="214" cy="42" rx="8" ry="5" transform="rotate(20 214 42)" />
-            <ellipse cx="208" cy="122" rx="8" ry="5" transform="rotate(30 208 122)" />
-          </g>
-        </g>
-        <g fill="#ffffff">
-          <path d="M140 108a8 8 0 0 1 14-5 7 7 0 0 1 12 2 6 6 0 0 1 2 11h-28a5 5 0 0 1 0-8z" />
-          <path d="M178 92a5 5 0 0 1 9-3 5 5 0 0 1 8 6h-17a3 3 0 0 1 0-3z" />
-          <path d="M98 150a5 5 0 0 1 9-2 4 4 0 0 1 4 7h-15a3 3 0 0 1 2-5z" />
-        </g>
-        <path d="M128 36a92 92 0 0 1 52 2" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" />
-        <g fill="#8fae82">
-          <path d="M238 70c8 4 10 14 4 22-6-6-8-14-4-22z" />
-          <path d="M50 150c-4 6-2 14 4 18 4-6 2-14-4-18z" />
-        </g>
-        <g fill="#9cba8f">
-          <circle cx="42" cy="40" r="3" />
-          <circle cx="252" cy="20" r="2.5" />
-          <circle cx="262" cy="190" r="3" />
-          <circle cx="76" cy="214" r="2" />
-        </g>
-      </svg>
+        <div class="cell figure">
+          <!-- Where one purchase goes, as shares, never amounts. -->
+          <dl class="receipt" aria-label="Where 1% of a purchase goes">
+            <div class="row">
+              <dt>your purchase</dt>
+              <dd />
+            </div>
+            <div class="row row--share">
+              <dt>→ carbon removal</dt>
+              <dd>1%</dd>
+            </div>
+            <div class="row row--via">
+              <dt>via Stripe Climate</dt>
+              <dd />
+            </div>
+          </dl>
+
+          <svg class="globe" viewBox="0 0 200 200" width="320" height="320" aria-hidden="true" focusable="false">
+            <circle
+              v-for="(d, i) in dots"
+              :key="i"
+              :cx="d.x.toFixed(1)"
+              :cy="d.y.toFixed(1)"
+              r="1.3"
+              :fill-opacity="d.o"
+              :class="{ leaf: d.leaf }"
+              :style="d.leaf ? { animationDelay: d.delay } : undefined"
+            />
+          </svg>
+        </div>
+      </div>
     </div>
   </section>
 </template>
 
 <style scoped>
-/* paperkites.app's greens, kept here: nothing outside this section uses them. */
+/* This section's exception to the house palette: a few greens, local to this
+   file. Deep for text, mid for the dots, and a soft glow behind the globe.
+   The strip and the hairlines stay the house greys: green as light, not as
+   flat fills. */
 .climate {
-  --leaf: #3f7a35;
-  --leaf-deep: #1f3a1b;
-  --leaf-ink: #3d4a39;
-  --leaf-muted: #4f5c4b;
-  --leaf-line: #a9c79d;
-  --leaf-border: #dbe6d4;
+  --leaf: #2f6b3a;
+  --leaf-mid: #3f9a4a;
+  --leaf-soft: rgba(47, 107, 58, 0.08);
+  --line: #ececea;
+  --muted: #5f635f;
 
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 128px 24px 0;
+  padding-top: 128px;
 }
 
-.frame {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 48px;
-  padding: clamp(32px, 5vw, 64px);
-  background: linear-gradient(135deg, #f1f6ec, #e7f0df);
-  border: 1px solid var(--leaf-border);
-  border-radius: var(--radius-lg);
+/* the ledger: hairlines on the cells, no gaps, no card */
+
+.ledger {
+  border: 1px solid var(--line);
+  background: #fff;
 }
 
-.copy {
-  flex: 1 1 360px;
-  max-width: 680px;
-  display: grid;
-  gap: 16px;
-}
-
-.copy > * { margin: 0; }
-
-.eyebrow {
-  font: var(--text-label-mono);
+.strip {
+  margin: 0;
+  padding: 18px clamp(20px, 5vw, 64px);
+  border-bottom: 1px solid var(--line);
+  background: #fafaf9;
+  font: 500 12px/16px var(--font-mono);
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  letter-spacing: 0.12em;
   color: var(--leaf);
+}
+
+.cells {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.cell { min-width: 0; }
+
+.claim {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 16px;
+  padding: 64px clamp(20px, 5vw, 64px);
 }
 
 .title {
-  font: 500 clamp(30px, 3.4vw, 40px)/1.15 var(--font-serif);
-  letter-spacing: -0.015em;
-  color: var(--leaf-deep);
+  margin: 0;
+  font: 500 32px/1.2 var(--font-sans);
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  text-wrap: balance;
 }
 
 .lede {
-  font: 400 19px/1.75 var(--font-serif);
-  color: var(--leaf-ink);
+  max-width: 44ch;
+  margin: 0;
+  font: 400 16px/1.6 var(--font-sans);
+  color: var(--muted);
   text-wrap: pretty;
 }
 
-.lede a {
-  color: var(--leaf);
-  text-decoration-color: var(--leaf-line);
-  text-underline-offset: 5px;
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 20px 40px;
-  margin-top: 20px;
-}
-
-.stat {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-}
-
-.pct {
-  font: 400 64px/1 var(--font-serif);
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-  color: var(--leaf);
-}
-
-.pct-label {
-  font: 400 15px/1.5 var(--font-sans);
-  color: var(--leaf-muted);
-}
-
-.button {
+/* the one action: a plain link, so Get Pro stays the only button. The
+   underline is on the words only; the arrow stays bare. */
+.link {
   display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 48px;
-  padding: 0 24px;
-  border-radius: var(--radius-full);
-  background: var(--leaf);
-  color: #ffffff;
-  font: 500 16px/1 var(--font-sans);
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 4px 0;
+  font: 500 15px/20px var(--font-sans);
+  color: var(--leaf);
   text-decoration: none;
+  border-radius: 4px;
 }
 
-.button:hover { opacity: 0.9; }
+.link:hover,
+.link:active { color: var(--leaf); }
 
-/* Width and height attributes plus a fixed ratio reserve the box before
-   layout; the clamp only scales it. */
+.link:hover .link-text {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+
+.link:active .link-text { text-decoration-thickness: 2px; }
+
+.link:focus-visible {
+  outline: 2px solid var(--leaf);
+  outline-offset: 2px;
+}
+
+/* the figure: a receipt over a dotted globe that runs off the cell */
+
+.figure {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-height: 320px;
+  padding: 48px clamp(20px, 5vw, 64px);
+  border-left: 1px solid var(--line);
+  background:
+    radial-gradient(ellipse 70% 60% at 82% 78%, rgba(150, 205, 140, 0.45), rgba(150, 205, 140, 0) 70%),
+    radial-gradient(ellipse 50% 45% at 30% 30%, rgba(190, 225, 180, 0.3), rgba(190, 225, 180, 0) 70%),
+    #fff;
+  overflow: hidden;
+}
+
 .globe {
-  display: block;
-  flex: 0 1 auto;
-  width: clamp(200px, 24vw, 280px);
-  height: auto;
-  aspect-ratio: 300 / 260;
-  margin: 0 auto;
+  position: absolute;
+  right: -72px;
+  bottom: -96px;
+  width: 320px;
+  height: 320px;
+  fill: var(--ink);
+}
+
+/* A dot's turn: green for a moment, then back. Each leaf dot runs the same
+   9s cycle from its own delay, so a few are green at any time. */
+.globe .leaf { animation: leaf 9s var(--ease-out) infinite; }
+
+/* Colour only: the dot keeps its depth shading, so nothing flashes dark on
+   the way to green. */
+@keyframes leaf {
+  0%, 55%, 100% { fill: var(--ink); }
+  65%, 90% { fill: var(--leaf-mid); }
+}
+
+.receipt {
+  position: relative;
+  z-index: 1;
+  max-width: 320px;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  font: 400 13px/20px var(--font-mono);
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 12px;
+  border-radius: 6px;
+}
+
+.row dt { color: var(--ink); }
+.row dd { margin: 0; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+.row--share {
+  box-shadow: 0 0 0 1.5px var(--leaf);
+  background: var(--leaf-soft);
+}
+
+.row--share dt,
+.row--share dd { color: var(--leaf); }
+
+.row--via dt { color: var(--muted); }
+
+@media (max-width: 760px) {
+  .climate { padding-top: 72px; }
+  .cells { grid-template-columns: minmax(0, 1fr); }
+  .claim { padding-block: 48px; }
+  .figure { border-left: 0; border-top: 1px solid var(--line); min-height: 280px; }
+  .title { font-size: 26px; }
+}
+
+/* Still: the same dots, simply green. */
+@media (prefers-reduced-motion: reduce) {
+  .globe .leaf { animation: none; fill: var(--leaf-mid); }
 }
 </style>
