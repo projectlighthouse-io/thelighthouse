@@ -54,7 +54,6 @@ useSeoMeta({
 
 <template>
   <div class="site" :class="{ 'site--bare': bare }">
-    <PppBanner />
     <SiteHeader />
 
     <main class="main">
